@@ -82,6 +82,9 @@ def seed_all(session: Session, data_dir: Path) -> SeedReport:
             report.inserted += 1
 
     session.commit()
+    from micro_crm.signals import seed_signals
+
+    report.inserted += seed_signals(session, data_dir / "seed_signals.json")
     if report.rejected:
         log.warning("seed rejected %d rows: %s", len(report.rejected), ",".join(report.rejected))
     log.info("seed inserted %d rows", report.inserted)

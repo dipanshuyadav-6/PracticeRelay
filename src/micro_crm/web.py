@@ -13,10 +13,12 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from micro_crm import records
-from micro_crm.config import Settings
+from micro_crm import actions, records, signals
+from micro_crm.attention import Attention, build_today
+from micro_crm.brief import build_brief
+from micro_crm.config import AttentionWeights, Settings
 from micro_crm.db import make_engine, make_session_factory
-from micro_crm.models import INTERACTION_TYPES
+from micro_crm.models import INTERACTION_TYPES, TAGS
 from micro_crm.seed import seed_all
 
 HERE = Path(__file__).parent
@@ -42,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Micro-CRM", lifespan=lifespan)
     app.state.settings = settings
+    app.state.weights = AttentionWeights()
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     register_routes(app)
     return app
@@ -67,6 +70,62 @@ class InteractionIn(BaseModel):
     notes: str
 
 
+class SignalIn(BaseModel):
+    kind: str
+    description: str
+    source_ids: list[str]
+    side: str | None = None
+    tag: str | None = None
+    due_date: date | None = None
+
+
+class ActionIn(BaseModel):
+    action: str
+    days: int | None = None
+
+
+def signal_json(s) -> dict:
+    return {
+        "id": s.id,
+        "kind": s.kind,
+        "side": s.side,
+        "tag": s.tag,
+        "description": s.description,
+        "due_date": s.due_date,
+        "source_ids": s.source_ids,
+        "origin": s.origin,
+        "status": s.status,
+    }
+
+
+def attention_json(a: Attention) -> dict:
+    n = a.next_action
+    return {
+        "id": a.account.id,
+        "name": a.account.name,
+        "status": a.account.status,
+        "score": a.score,
+        "urgency": a.urgency,
+        "stage": a.stage,
+        "health": a.health,
+        "days_since": a.days_since,
+        "reasons": [
+            {"code": r.code, "text": r.text, "points": r.points, "source_ids": r.source_ids}
+            for r in a.reasons
+        ],
+        "next_action": {
+            "kind": n.kind,
+            "text": n.text,
+            "contact": n.contact.name if n.contact else None,
+            "channel": n.channel,
+            "source_ids": n.source_ids,
+        },
+        "hold_until": a.hold.due_date if a.hold else None,
+        "all_good_reason": a.all_good_reason,
+        "suppressed": a.suppressed_by.action if a.suppressed_by else None,
+    }
+
+
 def summary_json(r: records.AccountSummary) -> dict:
     return {
         "id": r.account.id,
@@ -90,9 +149,89 @@ def register_routes(app: FastAPI) -> None:
         except records.NotFound:
             raise HTTPException(404, "account not found") from None
 
-    @app.get("/", include_in_schema=False)
-    def home():
-        return RedirectResponse("/accounts")
+    def back(next_url: str | None, account_id: str) -> RedirectResponse:
+        target = next_url if next_url and next_url.startswith("/") else f"/accounts/{account_id}"
+        return RedirectResponse(target, status_code=303)
+
+    @app.get("/", response_class=HTMLResponse)
+    def today_page(
+        request: Request,
+        status: str | None = None,
+        urgency: str | None = None,
+        session: Session = SessionDep,
+        settings: Settings = SettingsDep,
+    ):
+        view = build_today(session, settings.today, request.app.state.weights)
+        items = [
+            a
+            for a in view.needs_action
+            if (not status or a.account.status == status) and (not urgency or a.urgency == urgency)
+        ]
+        return render(request, "today.html", view=view, items=items, status=status, urgency=urgency)
+
+    @app.post("/accounts/{account_id}/actions")
+    def action_form(
+        account_id: str,
+        action: str = Form(...),
+        days: int | None = Form(None),
+        next: str | None = Form(None),
+        session: Session = SessionDep,
+        settings: Settings = SettingsDep,
+    ):
+        account_or_404(session, account_id)
+        if action == "undo":
+            actions.undo(session, account_id)
+        else:
+            try:
+                actions.record(session, account_id, action, settings.today, days)
+            except records.ValidationError as e:
+                raise HTTPException(422, str(e)) from None
+        return back(next or "/", account_id)
+
+    @app.post("/accounts/{account_id}/signals")
+    def signal_form(
+        account_id: str,
+        kind: str = Form(...),
+        description: str = Form(...),
+        source_ids: str = Form(""),
+        side: str | None = Form(None),
+        tag: str | None = Form(None),
+        due_date: str | None = Form(None),
+        session: Session = SessionDep,
+        settings: Settings = SettingsDep,
+    ):
+        detail = account_or_404(session, account_id)
+        ids = [x.strip() for x in source_ids.split(",") if x.strip()]
+        if not ids and detail.interactions:
+            ids = [detail.interactions[0].id]  # default: cite the latest interaction
+        try:
+            signals.add_signal(
+                session,
+                account_id,
+                kind=kind,
+                description=description,
+                source_ids=ids,
+                side=side or None,
+                tag=tag or None,
+                due_date=date.fromisoformat(due_date) if due_date else None,
+                raised_on=settings.today,
+            )
+        except records.ValidationError as e:
+            return RedirectResponse(f"/accounts/{account_id}?error={e}", status_code=303)
+        return back(None, account_id)
+
+    @app.post("/signals/{signal_id}/status")
+    def signal_status_form(
+        signal_id: str,
+        status: str = Form(...),
+        next: str | None = Form(None),
+        session: Session = SessionDep,
+    ):
+        try:
+            s = signals.set_status(session, signal_id, status)
+        except records.ValidationError as e:
+            raise HTTPException(404, str(e)) from None
+        return back(next, s.account_id)
 
     @app.get("/accounts", response_class=HTMLResponse)
     def accounts_page(
@@ -133,6 +272,9 @@ def register_routes(app: FastAPI) -> None:
             f_type=type,
             error=error,
             types=INTERACTION_TYPES,
+            tags=TAGS,
+            brief=build_brief(detail.account, settings.today, request.app.state.weights),
+            other_signals=[x for x in detail.account.signals if not x.active],
         )
 
     @app.post("/accounts/{account_id}/interactions")
@@ -142,12 +284,18 @@ def register_routes(app: FastAPI) -> None:
         type: str = Form(...),
         occurred_at: date = Form(...),
         notes: str = Form(...),
+        open_item: str = Form(""),
+        open_item_due: str = Form(""),
+        hold_until: str = Form(""),
+        hold_reason: str = Form(""),
+        tag: str = Form(""),
+        tag_note: str = Form(""),
         session: Session = SessionDep,
         settings: Settings = SettingsDep,
     ):
         account_or_404(session, account_id)
         try:
-            records.log_interaction(
+            i = records.log_interaction(
                 session,
                 account_id,
                 contact_id=contact_id,
@@ -156,11 +304,110 @@ def register_routes(app: FastAPI) -> None:
                 notes=notes,
                 today=settings.today,
             )
+            # Optional follow-up fields (BRD 2 A9) cite the interaction just logged.
+            src = [i.id]
+            if open_item.strip():
+                due = date.fromisoformat(open_item_due) if open_item_due else None
+                signals.add_signal(
+                    session,
+                    account_id,
+                    kind="open_item",
+                    side="us",
+                    description=open_item,
+                    source_ids=src,
+                    due_date=due,
+                    raised_on=occurred_at,
+                )
+            if hold_until:
+                signals.add_signal(
+                    session,
+                    account_id,
+                    kind="hold",
+                    description=hold_reason or "Asked for space",
+                    due_date=date.fromisoformat(hold_until),
+                    source_ids=src,
+                )
+            if tag:
+                signals.add_signal(
+                    session,
+                    account_id,
+                    kind="tag",
+                    tag=tag,
+                    description=tag_note or notes,
+                    source_ids=src,
+                )
         except records.ValidationError as e:
             return RedirectResponse(f"/accounts/{account_id}?error={e}", status_code=303)
         return RedirectResponse(f"/accounts/{account_id}", status_code=303)
 
     # ---- JSON API ----
+    @app.get("/api/today")
+    def api_today(
+        request: Request, session: Session = SessionDep, settings: Settings = SettingsDep
+    ):
+        v = build_today(session, settings.today, request.app.state.weights)
+        return {
+            "today": settings.today,
+            **{
+                k: [attention_json(a) for a in getattr(v, k)]
+                for k in ("needs_action", "on_hold", "all_good", "handled")
+            },
+        }
+
+    @app.get("/api/accounts/{account_id}/brief")
+    def api_brief(
+        request: Request,
+        account_id: str,
+        session: Session = SessionDep,
+        settings: Settings = SettingsDep,
+    ):
+        detail = account_or_404(session, account_id)
+        b = build_brief(detail.account, settings.today, request.app.state.weights)
+        return {
+            **attention_json(b.attention),
+            "primary_contact": b.primary_contact.name if b.primary_contact else None,
+            "last_contact": b.last_contact.id if b.last_contact else None,
+            "last_ask": b.last_ask.id if b.last_ask else None,
+            "signals": [signal_json(x) for x in detail.account.signals],
+        }
+
+    @app.post("/api/accounts/{account_id}/actions", status_code=201)
+    def api_action(
+        account_id: str,
+        body: ActionIn,
+        session: Session = SessionDep,
+        settings: Settings = SettingsDep,
+    ):
+        account_or_404(session, account_id)
+        try:
+            a = actions.record(session, account_id, body.action, settings.today, body.days)
+        except records.ValidationError as e:
+            raise HTTPException(422, str(e)) from None
+        return {"id": a.id, "until": a.until}
+
+    @app.post("/api/accounts/{account_id}/signals", status_code=201)
+    def api_add_signal(
+        account_id: str,
+        body: SignalIn,
+        session: Session = SessionDep,
+        settings: Settings = SettingsDep,
+    ):
+        account_or_404(session, account_id)
+        try:
+            s = signals.add_signal(
+                session, account_id, raised_on=settings.today, **body.model_dump()
+            )
+        except records.ValidationError as e:
+            raise HTTPException(422, str(e)) from None
+        return signal_json(s)
+
+    @app.post("/api/signals/{signal_id}/status")
+    def api_signal_status(signal_id: str, status: str, session: Session = SessionDep):
+        try:
+            return signal_json(signals.set_status(session, signal_id, status))
+        except records.ValidationError as e:
+            raise HTTPException(404, str(e)) from None
+
     @app.get("/api/accounts")
     def api_accounts(
         status: str | None = None,

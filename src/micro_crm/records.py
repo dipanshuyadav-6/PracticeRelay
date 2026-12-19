@@ -1,12 +1,12 @@
 """PRD 1: the relationship record. Read models for the account list and detail, and logging."""
 
-import re
 from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from micro_crm.db import next_id
 from micro_crm.models import INTERACTION_TYPES, Account, Contact, Interaction
 
 
@@ -44,9 +44,12 @@ def summarize(account: Account, today: date) -> AccountSummary:
     return AccountSummary(account, len(account.contacts), last, days)
 
 
-def _load_accounts(session: Session) -> list[Account]:
+def load_accounts(session: Session) -> list[Account]:
     stmt = select(Account).options(
-        selectinload(Account.contacts), selectinload(Account.interactions)
+        selectinload(Account.contacts),
+        selectinload(Account.interactions),
+        selectinload(Account.signals),
+        selectinload(Account.actions),
     )
     return list(session.scalars(stmt))
 
@@ -58,7 +61,7 @@ def list_accounts(
     q: str | None = None,
     sort: str = "silence",
 ) -> list[AccountSummary]:
-    rows = [summarize(a, today) for a in _load_accounts(session)]
+    rows = [summarize(a, today) for a in load_accounts(session)]
     if status:
         rows = [r for r in rows if r.account.status == status]
     if q:
@@ -97,12 +100,6 @@ def get_account_detail(session: Session, account_id: str) -> AccountDetail:
     return AccountDetail(account, list(account.contacts), timeline)
 
 
-def _next_interaction_id(session: Session) -> str:
-    ids = session.scalars(select(Interaction.id)).all()
-    nums = [int(m.group(1)) for i in ids if (m := re.fullmatch(r"int_(\d+)", i))]
-    return f"int_{(max(nums, default=0) + 1):03d}"
-
-
 def log_interaction(
     session: Session,
     account_id: str,
@@ -124,7 +121,7 @@ def log_interaction(
     if not notes.strip():
         raise ValidationError("notes are required")
     interaction = Interaction(
-        id=_next_interaction_id(session),
+        id=next_id(session, Interaction.id, "int"),
         account_id=account.id,
         contact_id=contact.id,
         type=type,

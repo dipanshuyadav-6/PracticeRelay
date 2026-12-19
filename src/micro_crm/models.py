@@ -2,12 +2,15 @@
 
 from datetime import date
 
-from sqlalchemy import Date, ForeignKey, String, Text
+from sqlalchemy import JSON, Date, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from micro_crm.db import Base
 
 INTERACTION_TYPES = ("email", "call", "meeting", "note")
+SIGNAL_KINDS = ("open_item", "hold", "deadline", "tag")
+TAGS = ("expansion", "product_request", "risk", "resolved")
+ACTIVE_STATUSES = ("proposed", "accepted")
 ACCOUNT_STATUSES = ("prospect", "customer")
 
 
@@ -23,6 +26,8 @@ class Account(Base):
         back_populates="account", order_by="Contact.id"
     )
     interactions: Mapped[list["Interaction"]] = relationship(back_populates="account")
+    signals: Mapped[list["Signal"]] = relationship(order_by="Signal.id")
+    actions: Mapped[list["Action"]] = relationship(order_by="Action.id")
 
 
 class Contact(Base):
@@ -58,3 +63,43 @@ class Interaction(Base):
     def is_contact(self) -> bool:
         """Internal notes are shown but never count as contact with the account (BR1.2)."""
         return self.type != "note"
+
+
+class Signal(Base):
+    """An open item, hold, deadline or tag. Each cites the interactions it came from.
+
+    origin: seed | owner | ai | rules.  status: proposed | accepted | rejected | done.
+    due_date means: due date (open_item), hold-until (hold), event date (deadline).
+    """
+
+    __tablename__ = "signals"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    side: Mapped[str | None] = mapped_column(String(8))
+    tag: Mapped[str | None] = mapped_column(String(32))
+    description: Mapped[str] = mapped_column(Text)
+    due_date: Mapped[date | None] = mapped_column(Date)
+    source_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    origin: Mapped[str] = mapped_column(String(8), default="owner")
+    status: Mapped[str] = mapped_column(String(10), default="proposed")
+    created_on: Mapped[date | None] = mapped_column(Date)
+
+    @property
+    def active(self) -> bool:
+        return self.status in ACTIVE_STATUSES
+
+
+class Action(Base):
+    """Owner's done / snooze / dismiss on a Today item."""
+
+    __tablename__ = "actions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), index=True)
+    action: Mapped[str] = mapped_column(String(8))
+    acted_on: Mapped[date] = mapped_column(Date)
+    until: Mapped[date | None] = mapped_column(Date)
+    # Done/dismiss hide the item until an interaction newer than this one is logged.
+    last_interaction_id: Mapped[str | None] = mapped_column(String(32))

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import sources, urgency_pill, signal_label %}
 {% block title %}{{ detail.account.name }} · Micro-CRM{% endblock %}
 {% block content %}
 {% set a = detail.account %}
@@ -14,7 +15,29 @@
 
 <div class="layout">
   <section class="col-main">
-    {% block brief %}{% endblock %}
+    {% set at = brief.attention %}
+    <div class="card brief">
+      <div class="card-head"><h2>Brief</h2>{{ urgency_pill(at.urgency) }}</div>
+      {% block ai_brief %}{% endblock %}
+      <div class="next-box"><span class="label">Next action</span>
+        <div><strong>{{ at.next_action.text }}</strong>
+        {% if at.next_action.channel %}<span class="muted small">via {{ at.next_action.channel }}</span>{% endif %}
+        {{ sources(at.next_action.source_ids, detail.account.id) }}</div>
+        {% block ai_next %}{% endblock %}
+      </div>
+      <dl class="facts">
+        <dt>Stage</dt><dd>{{ brief.stage }}</dd>
+        {% if brief.health %}<dt>Health</dt><dd>{{ brief.health }}</dd>{% endif %}
+        <dt>Primary contact</dt><dd>{{ brief.primary_contact.name if brief.primary_contact else '—' }}{% if brief.primary_contact %} <span class="muted">({{ brief.primary_contact.role }})</span>{% endif %}</dd>
+        <dt>Last contact</dt><dd>{% if brief.last_contact %}{{ brief.last_contact.occurred_at|d }} · {{ brief.last_contact.type }} {{ sources([brief.last_contact.id], detail.account.id) }}{% else %}never{% endif %}</dd>
+        <dt>Last ask</dt><dd>{% if brief.last_ask %}{{ brief.last_ask.notes }} {{ sources([brief.last_ask.id], detail.account.id) }}{% else %}—{% endif %}</dd>
+        {% if brief.hold %}<dt>On hold</dt><dd>until {{ brief.hold.due_date|d }}: {{ brief.hold.description }} {{ sources(brief.hold.source_ids, detail.account.id) }}</dd>{% endif %}
+      </dl>
+      {% if at.reasons %}
+      <div class="label">Why it's on the list (score {{ at.score }})</div>
+      <ul class="reasons">{% for r in at.reasons %}<li>{{ r.text }} <span class="muted small">+{{ r.points }}</span> {{ sources(r.source_ids, detail.account.id) }}</li>{% endfor %}</ul>
+      {% elif at.all_good_reason %}<p class="muted">{{ at.all_good_reason }}</p>{% endif %}
+    </div>
 
     <div class="card">
       <div class="card-head">
@@ -48,7 +71,37 @@
         {% for c in detail.contacts %}<li><strong>{{ c.name }}</strong><br><span class="muted">{{ c.role }}</span><br><a href="mailto:{{ c.email }}">{{ c.email }}</a></li>{% endfor %}
       </ul>
     </div>
-    {% block side_extra %}{% endblock %}
+    <div class="card">
+      <div class="card-head"><h2>Signals</h2>{% block signals_head %}{% endblock %}</div>
+      <ul class="signals">
+      {% for sg in detail.account.signals if sg.active %}
+        <li>
+          <div><span class="sig-kind">{{ signal_label(sg) }}</span>{% if sg.due_date %} <span class="muted small">{{ sg.due_date|d }}</span>{% endif %}
+            <span class="pill {{ 'ai' if sg.origin == 'ai' else 'rules' }}" title="Where this came from">{{ sg.origin }}</span>
+            {% if sg.status == 'proposed' %}<span class="muted small">proposed</span>{% endif %}</div>
+          <div>{{ sg.description }} {{ sources(sg.source_ids, detail.account.id) }}</div>
+          <div class="sig-actions">
+            {% if sg.status == 'proposed' %}<form method="post" action="/signals/{{ sg.id }}/status" class="inline"><input type="hidden" name="status" value="accepted"><button class="link">Accept</button></form>{% endif %}
+            {% if sg.kind == 'open_item' %}<form method="post" action="/signals/{{ sg.id }}/status" class="inline"><input type="hidden" name="status" value="done"><button class="link">Done</button></form>{% endif %}
+            <form method="post" action="/signals/{{ sg.id }}/status" class="inline"><input type="hidden" name="status" value="rejected"><button class="link">Reject</button></form>
+          </div>
+        </li>
+      {% else %}<li class="muted">No open items, holds or tags.</li>{% endfor %}
+      </ul>
+      {% if other_signals %}<details><summary class="muted small">{{ other_signals|length }} closed or rejected</summary>
+        <ul class="signals muted">{% for sg in other_signals %}<li>{{ signal_label(sg) }}: {{ sg.description }} <span class="small">({{ sg.status }})</span></li>{% endfor %}</ul></details>{% endif %}
+      <details class="add-signal"><summary>Add a signal</summary>
+        <form method="post" action="/accounts/{{ detail.account.id }}/signals" class="stack">
+          <label>Kind <select name="kind"><option value="open_item">Open item</option><option value="hold">Hold</option><option value="deadline">Deadline</option><option value="tag">Tag</option></select></label>
+          <label>Side (open items) <select name="side"><option value="us">We owe them</option><option value="them">They owe us</option></select></label>
+          <label>Tag (tags) <select name="tag"><option value="">—</option>{% for t in tags %}<option value="{{ t }}">{{ t|replace('_', ' ') }}</option>{% endfor %}</select></label>
+          <label>Description <input name="description" required></label>
+          <label>Date (due / hold until / event) <input type="date" name="due_date"></label>
+          <label>Source interactions <input name="source_ids" placeholder="e.g. int_039 (defaults to latest)"></label>
+          <button type="submit">Add</button>
+        </form>
+      </details>
+    </div>
     <div class="card">
       <h2>Log interaction</h2>
       {% block log_form %}
@@ -61,7 +114,16 @@
         </label>
         <label>Date <input type="date" name="occurred_at" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required></label>
         <label>Notes <textarea name="notes" rows="3" required></textarea></label>
-        {% block log_extra %}{% endblock %}
+        <details><summary class="muted small">Follow-up fields (optional)</summary>
+          <div class="stack">
+            <label>We owe them… <input name="open_item" placeholder="e.g. Send contract draft"></label>
+            <label>Due <input type="date" name="open_item_due"></label>
+            <label>Hold until <input type="date" name="hold_until"></label>
+            <label>Hold reason <input name="hold_reason"></label>
+            <label>Tag <select name="tag"><option value="">—</option>{% for t in tags %}<option value="{{ t }}">{{ t|replace('_', ' ') }}</option>{% endfor %}</select></label>
+            <label>Tag note <input name="tag_note"></label>
+          </div>
+        </details>
         <button type="submit" class="primary">Save</button>
       </form>
       {% endblock %}

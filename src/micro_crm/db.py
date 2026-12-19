@@ -24,3 +24,17 @@ def make_engine(url: str) -> Engine:
 
 def make_session_factory(engine: Engine) -> sessionmaker:
     return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def next_id(session, column, prefix: str) -> str:
+    """Next id in a `<prefix>_<n>` sequence, e.g. int_057, continuing the sample data."""
+    import re
+
+    from sqlalchemy import select
+
+    nums = [
+        int(m.group(1))
+        for v in session.scalars(select(column))
+        if (m := re.fullmatch(rf"{prefix}_(\d+)", v))
+    ]
+    return f"{prefix}_{(max(nums, default=0) + 1):03d}"
