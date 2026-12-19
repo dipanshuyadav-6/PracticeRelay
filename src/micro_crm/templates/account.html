@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ detail.account.name }} · Micro-CRM{% endblock %}
+{% block content %}
+{% set a = detail.account %}
+<div class="page-head">
+  <div>
+    <a class="back" href="/accounts">← Accounts</a>
+    <h1>{{ a.name }} <span class="pill {{ a.status }}">{{ a.status }}</span></h1>
+    <p class="muted">Added {{ a.created_at|dy }} ·
+      {% if summary.last_contact %}last contact {{ summary.last_contact.occurred_at|d }} ({{ summary.days_since }} days ago){% else %}never contacted{% endif %}</p>
+  </div>
+</div>
+{% if error %}<div class="alert">{{ error }}</div>{% endif %}
+
+<div class="layout">
+  <section class="col-main">
+    {% block brief %}{% endblock %}
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Timeline</h2>
+        <form class="filters small" method="get">
+          <select name="contact" aria-label="Contact"><option value="">All contacts</option>
+            {% for c in detail.contacts %}<option value="{{ c.id }}" {% if f_contact == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+          </select>
+          <select name="type" aria-label="Type"><option value="">All types</option>
+            {% for t in types %}<option value="{{ t }}" {% if f_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+          </select>
+          <button type="submit">Filter</button>
+        </form>
+      </div>
+      <ol class="timeline">
+        {% for i in timeline %}
+        <li id="{{ i.id }}" class="{{ 'note' if i.type == 'note' else '' }}">
+          <div class="t-meta"><span class="t-type {{ i.type }}">{{ i.type }}</span> {{ i.occurred_at|d }} · {{ i.contact.name }} <span class="muted id">{{ i.id }}</span></div>
+          <div class="t-body">{{ i.notes }}</div>
+          {% if i.type == 'note' %}<div class="muted small">Internal note, not counted as contact</div>{% endif %}
+        </li>
+        {% else %}<li class="muted">No interactions.</li>{% endfor %}
+      </ol>
+    </div>
+  </section>
+
+  <aside class="col-side">
+    <div class="card">
+      <h2>Contacts</h2>
+      <ul class="contacts">
+        {% for c in detail.contacts %}<li><strong>{{ c.name }}</strong><br><span class="muted">{{ c.role }}</span><br><a href="mailto:{{ c.email }}">{{ c.email }}</a></li>{% endfor %}
+      </ul>
+    </div>
+    {% block side_extra %}{% endblock %}
+    <div class="card">
+      <h2>Log interaction</h2>
+      {% block log_form %}
+      <form method="post" action="/accounts/{{ detail.account.id }}/interactions" class="stack">
+        <label>Contact
+          <select name="contact_id" required>{% for c in detail.contacts %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select>
+        </label>
+        <label>Type
+          <select name="type" required>{% for t in types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+        </label>
+        <label>Date <input type="date" name="occurred_at" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+        <label>Notes <textarea name="notes" rows="3" required></textarea></label>
+        {% block log_extra %}{% endblock %}
+        <button type="submit" class="primary">Save</button>
+      </form>
+      {% endblock %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

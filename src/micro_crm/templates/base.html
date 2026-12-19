@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Micro-CRM{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Micro-CRM</a>
+    <nav>
+      {% block nav %}
+      <a href="/" class="{% if request.url.path == '/' %}active{% endif %}">Today</a>
+      <a href="/accounts" class="{% if request.url.path.startswith('/accounts') %}active{% endif %}">Accounts</a>
+      {% endblock %}
+    </nav>
+    <div class="meta">
+      {% block mode %}{% endblock %}
+      <span class="today" title="Configurable with the TODAY setting">Today: {{ today|dy }}</span>
+    </div>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
