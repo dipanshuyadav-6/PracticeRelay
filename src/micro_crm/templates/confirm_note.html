@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Confirm note · {{ detail.account.name }}{% endblock %}
+{% block content %}
+<a class="back" href="/accounts/{{ detail.account.id }}">← {{ detail.account.name }}</a>
+<h1>Confirm note <span class="pill {{ p.mode }}">{{ 'AI read' if p.mode == 'ai' else 'rules read' }}</span></h1>
+<p class="muted">Nothing is saved until you confirm. Edit anything that looks wrong.</p>
+{% if p.note %}<div class="notice">{{ p.note }}</div>{% endif %}
+<form method="post" action="/accounts/{{ detail.account.id }}/notes/confirm" class="card stack" style="max-width:640px">
+  <input type="hidden" name="mode" value="{{ p.mode }}">
+  <label>Contact <select name="contact_id">{% for c in detail.contacts %}<option value="{{ c.id }}" {% if c.id == p.contact_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Type <select name="type">{% for t in ['email', 'call', 'meeting', 'note'] %}<option {% if t == p.type %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  <label>Date <input type="date" name="occurred_at" value="{{ p.occurred_at.isoformat() }}" max="{{ today.isoformat() }}"></label>
+  <label>Note <textarea name="notes" rows="3">{{ p.notes }}</textarea></label>
+  <fieldset><legend class="label">Close these open items</legend>
+    {% for sid, s in open_signals.items() if s.kind == 'open_item' %}
+    <label class="check"><input type="checkbox" name="close_signal_ids" value="{{ sid }}" {% if sid in p.close_signal_ids %}checked{% endif %}> {{ s.description }}</label>
+    {% else %}<span class="muted small">No open items.</span>{% endfor %}
+  </fieldset>
+  <fieldset><legend class="label">New signals</legend>
+    {% for s in p.new_signals + [{'kind': 'open_item', 'side': 'us', 'tag': None, 'description': '', 'date': None}] %}
+    <div class="new-signal">
+      <select name="new_kind">{% for k in ['open_item', 'deadline', 'hold', 'tag'] %}<option {% if k == s.kind %}selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+      <select name="new_side"><option value="">—</option><option {% if s.side == 'us' %}selected{% endif %}>us</option><option {% if s.side == 'them' %}selected{% endif %}>them</option></select>
+      <select name="new_tag"><option value="">—</option>{% for t in ['expansion', 'product_request', 'risk', 'resolved'] %}<option {% if s.tag == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+      <input name="new_description" value="{{ s.description }}" placeholder="{{ 'Add another (optional)' if not s.description else '' }}">
+      <input type="date" name="new_date" value="{{ s.date.isoformat() if s.date else '' }}">
+    </div>
+    {% endfor %}
+  </fieldset>
+  <button type="submit" class="primary">Confirm and save</button>
+</form>
+{% endblock %}

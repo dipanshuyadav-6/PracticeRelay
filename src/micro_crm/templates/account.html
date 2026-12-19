@@ -18,12 +18,15 @@
     {% set at = brief.attention %}
     <div class="card brief">
       <div class="card-head"><h2>Brief</h2>{{ urgency_pill(at.urgency) }}</div>
-      {% block ai_brief %}{% endblock %}
+      <div id="insight" data-fragment="/accounts/{{ detail.account.id }}/insight"><p class="muted small">Loading brief…</p></div>
       <div class="next-box"><span class="label">Next action</span>
         <div><strong>{{ at.next_action.text }}</strong>
         {% if at.next_action.channel %}<span class="muted small">via {{ at.next_action.channel }}</span>{% endif %}
         {{ sources(at.next_action.source_ids, detail.account.id) }}</div>
-        {% block ai_next %}{% endblock %}
+        {% if at.next_action.kind not in ['hold', 'none'] %}
+        <div style="margin-top:8px"><button data-load="/accounts/{{ detail.account.id }}/draft" data-target="#draft" {% if request.query_params.get('draft') %}data-autoload{% endif %}>Draft follow-up</button></div>
+        <div id="draft"></div>
+        {% endif %}
       </div>
       <dl class="facts">
         <dt>Stage</dt><dd>{{ brief.stage }}</dd>
@@ -72,7 +75,7 @@
       </ul>
     </div>
     <div class="card">
-      <div class="card-head"><h2>Signals</h2>{% block signals_head %}{% endblock %}</div>
+      <div class="card-head"><h2>Signals</h2>{% if ai_on %}<form method="post" action="/accounts/{{ detail.account.id }}/signals/refresh"><button class="link small" title="Ask AI to re-read this account's notes">Re-read notes with AI</button></form>{% endif %}</div>
       <ul class="signals">
       {% for sg in detail.account.signals if sg.active %}
         <li>
@@ -101,6 +104,14 @@
           <button type="submit">Add</button>
         </form>
       </details>
+    </div>
+    <div class="card">
+      <h2>Quick note</h2>
+      <form method="post" action="/accounts/{{ detail.account.id }}/notes/parse" class="stack">
+        <textarea name="note" rows="3" required placeholder="e.g. Called Julia, booked implementation call for Thursday"></textarea>
+        <button type="submit">Read note →</button>
+        <span class="muted small">{{ 'AI' if ai_on else 'Rules' }} fill in contact, type, date and follow-ups. You confirm before saving.</span>
+      </form>
     </div>
     <div class="card">
       <h2>Log interaction</h2>

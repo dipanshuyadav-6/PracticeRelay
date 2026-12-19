@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     ai_model: str = "claude-opus-5-5"
     ai_effort: str = "low"
     ai_timeout_seconds: float = 30.0
+    ai_extract_on_startup: bool = True
 
     @property
     def ai_enabled(self) -> bool:

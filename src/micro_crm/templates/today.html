@@ -17,6 +17,9 @@
   </form>
 </div>
 
+{% if extraction == 'running' %}<div class="notice">AI is reading account notes in the background. Refresh in a few seconds to see AI-extracted signals.</div>{% endif %}
+{% if ai_on %}<form method="post" action="/signals/refresh-all" style="margin-bottom:12px"><button class="link small">Re-read all notes with AI</button> <span class="muted small">Ranking always uses the same rules; AI only supplies the signals.</span></form>
+{% else %}<div class="notice">AI is off, so signals come from the seeded notes and your own entries. Ranking works the same either way.</div>{% endif %}
 <h2>Needs action</h2>
 <ol class="today-list">
 {% for a in items %}
@@ -34,7 +37,7 @@
     </ul>
     <div class="ti-actions">
       <a href="/accounts/{{ a.account.id }}">Open brief</a>
-      {% block item_extra scoped %}{% endblock %}
+      {% if a.next_action.kind not in ['hold', 'none'] %}<a href="/accounts/{{ a.account.id }}?draft=1">Draft follow-up</a>{% endif %}
       <form method="post" action="/accounts/{{ a.account.id }}/actions"><input type="hidden" name="action" value="done"><button>Done</button></form>
       <form method="post" action="/accounts/{{ a.account.id }}/actions" class="snooze">
         <input type="hidden" name="action" value="snooze">

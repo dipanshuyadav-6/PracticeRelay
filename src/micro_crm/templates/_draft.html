@@ -1,0 +1,13 @@
+<div class="draft">
+  {% if view.body %}
+  <div class="insight-head"><span class="pill {{ view.mode }}">{{ 'AI draft' if view.mode == 'ai' else 'Template draft' }}</span>
+    <span class="muted small">To {{ view.contact.name }} &lt;{{ view.contact.email }}&gt; · never sent automatically</span></div>
+  {% if view.note %}<div class="notice">{{ view.note }}{% if view.problems %} ({{ view.problems|join('; ') }}){% endif %}</div>{% endif %}
+  <input class="draft-subject" value="{{ view.subject }}" aria-label="Subject">
+  <textarea class="draft-body" rows="8" aria-label="Draft">{{ view.body }}</textarea>
+  <div class="draft-actions"><button data-copy>Copy</button>
+    <a href="mailto:{{ view.contact.email }}?subject={{ view.subject|urlencode }}">Open in mail app</a></div>
+  {% else %}
+  <div class="notice">{{ view.note }}</div>
+  {% endif %}
+</div>

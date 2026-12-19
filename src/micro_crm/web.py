@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from micro_crm import actions, records, signals
+from micro_crm.ai.provider import get_provider
 from micro_crm.attention import Attention, build_today
 from micro_crm.brief import build_brief
 from micro_crm.config import AttentionWeights, Settings
@@ -39,6 +40,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.session_factory = make_session_factory(engine)
         with app.state.session_factory() as s:
             seed_all(s, settings.data_dir)
+        app.state.provider = get_provider(settings)
+        app.state.extraction = "idle"
+        if app.state.provider and settings.ai_extract_on_startup:
+            start_background_extraction(app)
         yield
         engine.dispose()
 
@@ -47,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.weights = AttentionWeights()
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     register_routes(app)
+    register_ai_routes(app)
     return app
 
 
@@ -138,16 +144,25 @@ def summary_json(r: records.AccountSummary) -> dict:
     }
 
 
-def register_routes(app: FastAPI) -> None:
-    def render(request: Request, name: str, **ctx) -> HTMLResponse:
-        s: Settings = request.app.state.settings
-        return templates.TemplateResponse(request, name, {"today": s.today, **ctx})
+def render(request: Request, name: str, **ctx) -> HTMLResponse:
+    s: Settings = request.app.state.settings
+    base = {
+        "today": s.today,
+        "ai_on": getattr(request.app.state, "provider", None) is not None,
+        "ai_model": s.ai_model,
+        "extraction": getattr(request.app.state, "extraction", ""),
+    }
+    return templates.TemplateResponse(request, name, {**base, **ctx})
 
-    def account_or_404(session: Session, account_id: str):
-        try:
-            return records.get_account_detail(session, account_id)
-        except records.NotFound:
-            raise HTTPException(404, "account not found") from None
+
+def account_or_404(session: Session, account_id: str) -> records.AccountDetail:
+    try:
+        return records.get_account_detail(session, account_id)
+    except records.NotFound:
+        raise HTTPException(404, "account not found") from None
+
+
+def register_routes(app: FastAPI) -> None:
 
     def back(next_url: str | None, account_id: str) -> RedirectResponse:
         target = next_url if next_url and next_url.startswith("/") else f"/accounts/{account_id}"
@@ -460,5 +475,7 @@ def register_routes(app: FastAPI) -> None:
             raise HTTPException(422, str(e)) from None
         return {"id": i.id}
 
+
+from micro_crm.web_ai import register_ai_routes, start_background_extraction  # noqa: E402
 
 app = create_app()

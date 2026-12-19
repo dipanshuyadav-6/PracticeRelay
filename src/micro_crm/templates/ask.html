@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sources %}
+{% block title %}Ask · Micro-CRM{% endblock %}
+{% block content %}
+<h1>Ask your accounts</h1>
+<form method="get" class="filters" style="margin:12px 0 20px">
+  <input type="search" name="q" value="{{ q }}" placeholder="e.g. Which prospects asked about Dentrix?" style="min-width:420px" autofocus>
+  <button type="submit" class="primary">Ask</button>
+</form>
+<p class="muted small">Try: <a href="/ask?q=Which prospects asked about Dentrix?">Which prospects asked about Dentrix?</a> ·
+  <a href="/ask?q=Who is planning a new location?">Who is planning a new location?</a> ·
+  <a href="/ask?q=Which customers asked about reporting?">Which customers asked about reporting?</a></p>
+{% if answer %}
+<div class="card">
+  <div class="insight-head"><span class="pill {{ answer.mode }}">{{ 'AI answer' if answer.mode == 'ai' else 'keyword search' }}</span></div>
+  {% if answer.note %}<div class="notice">{{ answer.note }}</div>{% endif %}
+  <p><strong>{{ answer.answer }}</strong></p>
+  <ul class="plain-list">
+  {% for acc, m in answer.matches %}
+    <li><a href="/accounts/{{ acc.id }}">{{ acc.name }}</a> <span class="pill {{ acc.status }}">{{ acc.status }}</span><br>
+      <span class="muted">{{ m.explanation }}</span> {{ sources(m.source_ids, acc.id) }}</li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

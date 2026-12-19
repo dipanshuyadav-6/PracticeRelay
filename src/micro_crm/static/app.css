@@ -63,3 +63,12 @@ form.inline { display: inline; }
 .sig-kind { font-weight: 600; font-size: 12px; text-transform: uppercase; }
 .sig-actions { font-size: 12px; }
 .add-signal summary, details summary { cursor: pointer; font-size: 13px; color: var(--accent); margin: 6px 0; }
+.insight { margin-bottom: 12px; } .insight-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.narrative { font-size: 15px; line-height: 1.6; margin: 6px 0 10px; }
+.facts-list { list-style: none; padding: 0; margin: 0 0 10px; font-size: 14px; } .facts-list li { padding: 3px 0; }
+.fact-label { display: inline-block; min-width: 96px; font-size: 11px; text-transform: uppercase; color: var(--muted); }
+.rationale { font-size: 14px; background: #fbfbfa; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; }
+.draft { margin-top: 10px; } .draft-subject { width: 100%; margin-bottom: 6px; font-weight: 600; } .draft-body { width: 100%; }
+.draft-actions { display: flex; gap: 12px; align-items: center; margin-top: 6px; font-size: 13px; }
+fieldset { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; } .check { flex-direction: row !important; gap: 6px !important; color: var(--text) !important; }
+.new-signal { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; } .new-signal input[name=new_description] { flex: 1; min-width: 180px; }

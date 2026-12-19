@@ -103,3 +103,25 @@ class Action(Base):
     until: Mapped[date | None] = mapped_column(Date)
     # Done/dismiss hide the item until an interaction newer than this one is logged.
     last_interaction_id: Mapped[str | None] = mapped_column(String(32))
+
+
+class Insight(Base):
+    """Cached AI (or rules) brief for an account, valid while `fingerprint` matches."""
+
+    __tablename__ = "insights"
+
+    account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    mode: Mapped[str] = mapped_column(String(8))
+    payload: Mapped[dict] = mapped_column(JSON)
+    generated_at: Mapped[str] = mapped_column(String(32))
+
+
+class ExtractionRun(Base):
+    """Last AI signal extraction per account; skipped while the notes are unchanged."""
+
+    __tablename__ = "extraction_runs"
+
+    account_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    ran_at: Mapped[str] = mapped_column(String(32))

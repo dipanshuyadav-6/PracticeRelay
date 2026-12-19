@@ -13,10 +13,11 @@
       {% block nav %}
       <a href="/" class="{% if request.url.path == '/' %}active{% endif %}">Today</a>
       <a href="/accounts" class="{% if request.url.path.startswith('/accounts') %}active{% endif %}">Accounts</a>
+      <a href="/ask" class="{% if request.url.path == '/ask' %}active{% endif %}">Ask</a>
       {% endblock %}
     </nav>
     <div class="meta">
-      {% block mode %}{% endblock %}
+      {% if ai_on %}<span class="pill ai" title="Model: {{ ai_model }}">AI on</span>{% else %}<span class="pill rules" title="Set ANTHROPIC_API_KEY to enable AI">AI off · rules mode</span>{% endif %}
       <span class="today" title="Configurable with the TODAY setting">Today: {{ today|dy }}</span>
     </div>
   </header>
