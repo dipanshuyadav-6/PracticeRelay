@@ -72,7 +72,8 @@ def rules_rationale(a: Attention) -> CitedText:
         return CitedText(text=text, source_ids=a.next_action.source_ids)
     top = sorted(a.reasons, key=lambda r: -r.points)
     return CitedText(
-        text="; ".join(r.text for r in top) + ".", source_ids=[i for r in top for i in r.source_ids]
+        text="; ".join(r.text for r in top) + ".",
+        source_ids=list(dict.fromkeys(i for r in top for i in r.source_ids)),
     )
 
 

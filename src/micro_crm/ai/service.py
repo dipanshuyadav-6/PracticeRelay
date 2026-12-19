@@ -475,7 +475,7 @@ def _rules_answer(accounts: list[Account], question: str, note: str | None = Non
             a,
             Match(
                 account_id=a.id,
-                explanation="; ".join(i.notes for i in a.interactions if i.id in ids),
+                explanation=" ".join(i.notes for i in a.interactions if i.id in ids),
                 source_ids=ids,
             ),
         )

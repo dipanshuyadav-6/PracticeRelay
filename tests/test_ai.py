@@ -325,3 +325,25 @@ def test_ask_ai_drops_invalid_matches(session):
     )
     a = service.ask(session, FakeProvider({"AnswerOut": out}), "new locations?", TODAY)
     assert [m.account_id for _, m in a.matches] == ["cust_003"]
+
+
+def test_refresh_all_parallel_path(session):
+    fake = FakeProvider({"ExtractionOut": extraction()})
+    results = service.refresh_all(session, fake, TODAY)
+    assert len(results) == 12 and all(r.mode == "ai" for r in results.values())
+    again = service.refresh_all(session, fake, TODAY)
+    assert all(r.cached for r in again.values()) and len(fake.calls) == 12
+
+
+def test_app_in_ai_mode_with_fake_provider(settings, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from micro_crm import web
+
+    fake = FakeProvider({"BriefOut": riverbend_brief(), "ExtractionOut": extraction()})
+    monkeypatch.setattr(web, "get_provider", lambda s: fake)
+    settings.ai_extract_on_startup = False
+    with TestClient(web.create_app(settings)) as c:
+        assert "AI on" in c.get("/").text
+        r = c.get("/accounts/cust_003/insight")
+        assert "AI brief" in r.text and "second location in October" in r.text

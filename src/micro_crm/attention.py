@@ -284,7 +284,9 @@ def assess_account(account: Account, today: date, w: AttentionWeights) -> Attent
         )
     elif promises:
         p = max(promises, key=lambda s: today - s.due_date)
-        nxt = act("promise", "Reply to {who}: " + lower_first(p.description) + ".", p.source_ids)
+        nxt = act(
+            "promise", "Follow up with {who}: " + lower_first(p.description) + ".", p.source_ids
+        )
     elif offer:
         nxt = act("offer", "Follow up with {who} on the " + offer_word(offer) + ".", [offer.id])
     elif prospect and days is not None and days >= w.quiet_days:
