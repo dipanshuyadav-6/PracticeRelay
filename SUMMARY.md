@@ -6,7 +6,7 @@ Everything is in `~/Documents/PracticeRelay`. It is a local git repository with 
 
 PracticeRelay is a working micro-CRM you start with `uv run practice-relay` and open at http://127.0.0.1:8000.
 
-- **98 automated tests pass** (`make test`), and lint is clean (`make lint`).
+- **99 automated tests pass** (`make test`), and lint is clean (`make lint`).
 - **The evaluation suite passes in rules mode** (`make eval`): 12/12 accounts land in the Today bucket the BRD expects, safety checks are 9/9, and extraction is 15/19. The four misses are subtle facts (objections, satisfaction) that AI mode is there to pick up.
 - After moving to the single-page frontend I re-checked it in a browser: navigation and deep links, the account brief, the draft dialog, logging an interaction, and follow-ups (add, complete, remove). The quick-note, Ask, and signal accept/reject flows work through the API but have no screens in the new UI yet.
 - With no API key it runs in rules mode (`/api/status` reports `ai_on: false`). With `ANTHROPIC_API_KEY` set, AI mode turns on. **AI mode has now been run against the live model: extraction 19/19 and safety 9/9, but ranking 9/12 against the rules baseline's 12/12, so `make eval` fails its gate.** Prompt tuning is the next step.
