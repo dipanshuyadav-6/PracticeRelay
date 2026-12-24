@@ -6,10 +6,10 @@ Everything is in `~/Documents/practiceByNumbers`. It is a local git repository w
 
 A working micro-CRM you start with `uv run micro-crm` and open at http://127.0.0.1:8000.
 
-- **89 automated tests pass** (`make test`), and lint is clean (`make lint`).
+- **98 automated tests pass** (`make test`), and lint is clean (`make lint`).
 - **The evaluation suite passes in rules mode** (`make eval`): 12/12 accounts land in the Today bucket the BRD expects, safety checks are 9/9, and extraction is 15/19. The four misses are subtle facts (objections, satisfaction) that AI mode is there to pick up.
-- I checked it in a browser: the Today list, account briefs with citations, the template draft for Parkview, the quick-note flow on Central Avenue (it found Julia, picked "call", closed the open item and dated the new one Thursday 3 Sep), and Ask.
-- With no API key it runs in rules mode and says so in the header. With `ANTHROPIC_API_KEY` set, AI mode turns on. **AI mode has only been tested against a fake provider and contract tests.** There was no key on this machine, so the live model hasn't been run yet. That is the first thing to do once you have a key: `ANTHROPIC_API_KEY=... make eval`.
+- After moving to the single-page frontend I re-checked it in a browser: navigation and deep links, the account brief, the draft dialog, logging an interaction, and follow-ups (add, complete, remove). The quick-note, Ask, and signal accept/reject flows work through the API but have no screens in the new UI yet.
+- With no API key it runs in rules mode (`/api/status` reports `ai_on: false`). With `ANTHROPIC_API_KEY` set, AI mode turns on. **AI mode has now been run against the live model: extraction 19/19 and safety 9/9, but ranking 9/12 against the rules baseline's 12/12, so `make eval` fails its gate.** Prompt tuning is the next step.
 
 ## What I did, in order
 
@@ -36,7 +36,7 @@ For each PRD I wrote the tests first, watched them fail, then wrote the code (Su
 
 ## How I used the two skills
 
-- **Karpathy guidelines:** I stated my assumptions up front ("today" = 1 Sep 2026, the outbound-message text rule, the weight changes), kept it simple (no LangChain, no SPA, no Redis, no speculative config), made small changes per stage, and gave each stage a checkable goal (the BRD acceptance tables became tests).
+- **Karpathy guidelines:** I stated my assumptions up front ("today" = 1 Sep 2026, the outbound-message text rule, the weight changes), kept it simple (no LangChain, no frontend build step, no Redis, no speculative config), made small changes per stage, and gave each stage a checkable goal (the BRD acceptance tables became tests).
 - **Superpowers:** I used *writing-plans* (PRDs with file layout and test plans), *test-driven-development* (red, then green, for each PRD) and *verification-before-completion* (no "done" without a fresh test, lint and eval run).
 - Both were installed as Claude Code plugins. Plugins load when a session starts, so in this session I read their skill files and followed them by hand. New Claude Code sessions will load them automatically.
 
@@ -63,10 +63,11 @@ data/                 sample CSVs + seed_signals.json (rules-mode baseline)
 docs/brds/            your three BRDs
 docs/prds/            PRD 1–3
 docs/adr/             tech-stack decision
-src/micro_crm/        app: records.py (PRD1), attention.py + brief.py + signals.py (PRD2),
-                      ai/ (PRD3: provider, prompts, schemas, guardrails, fallback, service),
-                      web.py + web_ai.py (routes), templates/, static/
-tests/                89 tests (unit, HTTP, provider contract, eval regression)
+src/micro_crm/        presentation/ (SPA: index.html, js/, styles/)
+                      api/ (app factory, routers, schemas, deps)
+                      services/ (records, signals, actions, attention, brief, ai/)
+                      data/ (models, db, seed)
+tests/                98 tests (unit, HTTP, provider contract, eval regression)
 evals/                golden set + runner (`make eval`)
 ```
 

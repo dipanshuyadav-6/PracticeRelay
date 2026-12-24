@@ -5,3 +5,16 @@ __pycache__/
 .ruff_cache/
 *.db
 .env
+
+# OS / editor
+.DS_Store
+
+# local AI-tooling config (not part of the app)
+.agents/
+.claude/
+.taste-skill/
+skills-lock.json
+
+# secrets (keep .env.example tracked)
+.env.*
+!.env.example

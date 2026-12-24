@@ -1,6 +1,6 @@
 # ADR 0001 — Tech stack
 
-Status: accepted · Date: 19 Dec 2026
+Status: accepted (UI row superseded by ADR 0002) · Date: 19 Dec 2026
 
 ## Decision
 
