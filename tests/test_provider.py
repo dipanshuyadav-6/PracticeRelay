@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 from pydantic import TypeAdapter
 
-from micro_crm.config import Settings
-from micro_crm.services.ai import schemas
-from micro_crm.services.ai.provider import AnthropicProvider, LLMError, get_provider
+from practice_relay.config import Settings
+from practice_relay.services.ai import schemas
+from practice_relay.services.ai.provider import AnthropicProvider, LLMError, get_provider
 
 ALL = [
     schemas.ExtractionOut,

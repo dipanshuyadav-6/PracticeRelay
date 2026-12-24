@@ -43,7 +43,7 @@ Integrity: an interaction's contact must belong to the same account (checked in 
 
 ## 5. Non-functional
 
-- One command: `make run` (or `uv run micro-crm`). SQLite file is created and seeded automatically.
+- One command: `make run` (or `uv run practice-relay`). SQLite file is created and seeded automatically.
 - No PII in logs: the loader and request logs record ids and counts only.
 - Pages render server-side; every page is a single DB round trip set, well under 1 s for the sample data.
 

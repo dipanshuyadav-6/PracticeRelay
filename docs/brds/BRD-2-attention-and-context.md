@@ -2,14 +2,14 @@
 
 | Field | Value |
 |---|---|
-| Product | Micro-CRM for a small business owner |
+| Product | PracticeRelay for a small business owner |
 | Release | BRD 2 of 3 — Attention & Context |
 | Version | 1.0 (draft) |
 | Date | 19 Dec 2026 |
 | Author | Dipanshu Yadav |
 | Status | Draft for review |
 | Builds on | [BRD 1 — Relationship Tracker](BRD-1-relationship-tracker.md) |
-| Next | [BRD 3 — AI-Powered Micro-CRM](BRD-3-ai-powered-micro-crm.md) |
+| Next | [BRD 3 — AI-Powered PracticeRelay](BRD-3-ai-powered-practice-relay.md) |
 
 ---
 

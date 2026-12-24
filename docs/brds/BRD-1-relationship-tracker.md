@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Product | Micro-CRM for a small business owner |
+| Product | PracticeRelay for a small business owner |
 | Release | BRD 1 of 3 — Foundation |
 | Version | 1.0 (draft) |
 | Date | 19 Dec 2026 |

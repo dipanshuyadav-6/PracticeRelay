@@ -1,7 +1,7 @@
 """The rules baseline is a regression test: ranking and safety must stay at 100%."""
 
 from evals.run import run
-from micro_crm.config import Settings
+from practice_relay.config import Settings
 from tests.fakes import FakeProvider
 
 

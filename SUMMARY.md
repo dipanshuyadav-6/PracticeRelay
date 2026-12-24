@@ -1,10 +1,10 @@
 # Summary: what I did, why, and what I installed
 
-Everything is in `~/Documents/practiceByNumbers`. It is a local git repository with one commit per stage. Nothing has been pushed anywhere.
+Everything is in `~/Documents/PracticeRelay`. It is a local git repository with one commit per stage. Nothing has been pushed anywhere.
 
 ## Result
 
-A working micro-CRM you start with `uv run micro-crm` and open at http://127.0.0.1:8000.
+PracticeRelay is a working micro-CRM you start with `uv run practice-relay` and open at http://127.0.0.1:8000.
 
 - **98 automated tests pass** (`make test`), and lint is clean (`make lint`).
 - **The evaluation suite passes in rules mode** (`make eval`): 12/12 accounts land in the Today bucket the BRD expects, safety checks are 9/9, and extraction is 15/19. The four misses are subtle facts (objections, satisfaction) that AI mode is there to pick up.
@@ -63,7 +63,7 @@ data/                 sample CSVs + seed_signals.json (rules-mode baseline)
 docs/brds/            your three BRDs
 docs/prds/            PRD 1–3
 docs/adr/             tech-stack decision
-src/micro_crm/        presentation/ (SPA: index.html, js/, styles/)
+src/practice_relay/        presentation/ (SPA: index.html, js/, styles/)
                       api/ (app factory, routers, schemas, deps)
                       services/ (records, signals, actions, attention, brief, ai/)
                       data/ (models, db, seed)

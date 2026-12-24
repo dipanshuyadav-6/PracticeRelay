@@ -2,12 +2,12 @@
 
 from datetime import date
 
-from micro_crm.config import AttentionWeights
-from micro_crm.data.models import Signal
-from micro_crm.services import records, signals
-from micro_crm.services.ai import service
-from micro_crm.services.ai.guardrails import fabrication_problems
-from micro_crm.services.ai.schemas import (
+from practice_relay.config import AttentionWeights
+from practice_relay.data.models import Signal
+from practice_relay.services import records, signals
+from practice_relay.services.ai import service
+from practice_relay.services.ai.guardrails import fabrication_problems
+from practice_relay.services.ai.schemas import (
     AnswerOut,
     BriefOut,
     CitedText,
@@ -139,7 +139,7 @@ def test_extraction_replaces_seed_and_feeds_score(session):
     sigs = [s for s in acct(session, "cust_009").signals if s.active]
     assert {s.origin for s in sigs} == {"ai"}
     assert all(s.source_ids == ["int_039"] for s in sigs)  # foreign id stripped
-    from micro_crm.services.attention import assess_account
+    from practice_relay.services.attention import assess_account
 
     assert assess_account(acct(session, "cust_009"), TODAY, W).urgency == "urgent"
 
@@ -338,7 +338,7 @@ def test_refresh_all_parallel_path(session):
 def test_app_in_ai_mode_with_fake_provider(settings, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from micro_crm.api import app as web
+    from practice_relay.api import app as web
 
     fake = FakeProvider({"BriefOut": riverbend_brief(), "ExtractionOut": extraction()})
     monkeypatch.setattr(web, "get_provider", lambda s: fake)

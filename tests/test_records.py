@@ -4,9 +4,9 @@ from datetime import date
 
 import pytest
 
-from micro_crm.data.models import Account, Contact, Interaction
-from micro_crm.data.seed import seed_all
-from micro_crm.services import records
+from practice_relay.data.models import Account, Contact, Interaction
+from practice_relay.data.seed import seed_all
+from practice_relay.services import records
 from tests.conftest import TODAY
 
 

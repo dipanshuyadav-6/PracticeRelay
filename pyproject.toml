@@ -1,7 +1,7 @@
 [project]
-name = "micro-crm"
+name = "practice-relay"
 version = "0.1.0"
-description = "AI-powered micro-CRM take-home"
+description = "PracticeRelay: AI-assisted micro-CRM for small dental-software sellers"
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.23.0",
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-micro-crm = "micro_crm:main"
+practice-relay = "practice_relay:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]

@@ -4,9 +4,9 @@ from datetime import date, timedelta
 
 import pytest
 
-from micro_crm.config import AttentionWeights
-from micro_crm.services import actions, records, signals
-from micro_crm.services.attention import assess_account, build_today
+from practice_relay.config import AttentionWeights
+from practice_relay.services import actions, records, signals
+from practice_relay.services.attention import assess_account, build_today
 from tests.conftest import TODAY
 
 W = AttentionWeights()
@@ -214,7 +214,7 @@ def test_signal_sources_must_belong_to_account(session):
 
 
 def test_brief_fields_link_to_sources(session):  # AC2.4
-    from micro_crm.services.brief import build_brief
+    from practice_relay.services.brief import build_brief
 
     b = build_brief(records.get_account(session, "cust_001"), TODAY, W)
     assert b.stage == "Proposal out"

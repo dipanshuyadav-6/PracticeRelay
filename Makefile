@@ -4,7 +4,7 @@ install:   ## install Python 3.12 + dependencies into .venv
 	uv sync
 
 run:       ## start the app on http://127.0.0.1:8000 (seeds data automatically)
-	uv run micro-crm
+	uv run practice-relay
 
 test:
 	uv run pytest

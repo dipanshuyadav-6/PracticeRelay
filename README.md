@@ -1,6 +1,6 @@
-# Micro-CRM: who needs me today, and what do I say?
+# PracticeRelay: who needs me today, and what do I say?
 
-An AI-assisted micro-CRM for a small business owner who sells an AI receptionist to dental practices. It opens on a ranked **Today** list that says who needs attention, why, and what to do next. Each account has a one-glance brief with citations back to the interactions it came from, and a drafted follow-up. The API can also turn a free-text note like "Called Julia, booked implementation call for Thursday" into a logged interaction with follow-ups (no screen for that yet, see *Known gaps*).
+PracticeRelay is an AI-assisted micro-CRM for a small business owner who sells an AI receptionist to dental practices. It opens on a ranked **Today** list that says who needs attention, why, and what to do next. Each account has a one-glance brief with citations back to the interactions it came from, and a drafted follow-up. The API can also turn a free-text note like "Called Julia, booked implementation call for Thursday" into a logged interaction with follow-ups (no screen for that yet, see *Known gaps*).
 
 It runs fully **without an API key** (rules mode). Set `ANTHROPIC_API_KEY` and the same screens gain AI extraction, narrative briefs, drafts and Q&A.
 
@@ -10,25 +10,25 @@ Requires [uv](https://docs.astral.sh/uv/) (`brew install uv`). uv fetches Python
 
 ```bash
 uv sync            # or: make install
-uv run micro-crm   # or: make run, then open http://127.0.0.1:8000
+uv run practice-relay   # or: make run, then open http://127.0.0.1:8000
 ```
 
 The SQLite database is created and seeded from `data/` on first start. Optional AI mode:
 
 ```bash
-ANTHROPIC_API_KEY=sk-ant-... uv run micro-crm
+ANTHROPIC_API_KEY=sk-ant-... uv run practice-relay
 ```
 
 Other commands: `make test` (98 tests), `make lint`, `make eval` (evaluation suite).
 
-Copy `.env.example` to `.env` for local settings. `.env` is git-ignored; never commit a real key. If port 8000 is busy: `uv run uvicorn micro_crm.api.app:app --port 8765` (use the `micro_crm.` module path, not `src.micro_crm.`).
+Copy `.env.example` to `.env` for local settings. `.env` is git-ignored; never commit a real key. If port 8000 is busy: `uv run uvicorn practice_relay.api.app:app --port 8765` (use the `practice_relay.` module path, not `src.practice_relay.`).
 
 ## Architecture
 
 Three layers with one-way dependencies (presentation → API → services → data):
 
 ```
-src/micro_crm/
+src/practice_relay/
   presentation/   browser UI: index.html, js/ (ES modules), styles/ (no build step)
   api/            FastAPI app factory, routers (today, accounts, signals, ai, pages),
                   request/response schemas, dependencies. Thin: validates, calls services, serializes
@@ -58,7 +58,7 @@ I built it in three increments, each with its own requirements doc and tests: a 
 
 ## Key decisions
 
-**AI reads; rules rank.** The model extracts signals from notes (open items, deadlines, holds, tags), writes the brief, drafts messages and answers questions. The ranking itself is a transparent, weighted rule engine (`src/micro_crm/services/attention.py`, weights in `config.py`). Ranking has to be stable, testable and explainable, and the owner has to trust why something is at the top. LLMs are good at reading "budgeting delayed until their September planning meeting" and poor at producing the same ordering twice.
+**AI reads; rules rank.** The model extracts signals from notes (open items, deadlines, holds, tags), writes the brief, drafts messages and answers questions. The ranking itself is a transparent, weighted rule engine (`src/practice_relay/services/attention.py`, weights in `config.py`). Ranking has to be stable, testable and explainable, and the owner has to trust why something is at the top. LLMs are good at reading "budgeting delayed until their September planning meeting" and poor at producing the same ordering twice.
 
 **Every claim is cited, and citations are checked.** Every AI statement carries interaction ids. Ids that are not on that account are stripped, and a statement left with no valid citation is dropped before display. The API returns the citations with every statement.
 
