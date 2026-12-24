@@ -1,7 +1,7 @@
 """PRD 1: the relationship record. Read models for the account list and detail, and logging."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -132,3 +132,35 @@ def log_interaction(
     session.commit()
     session.refresh(account)
     return interaction
+
+
+def interaction_timeline(session: Session, today: date, range_: str) -> dict:
+    """Interaction counts over time for the Overview chart.
+
+    "7" and "30": one point per day, ending today. "all": one point per month, from the
+    first interaction to today's month. Empty buckets are included so the line is continuous.
+    """
+    if range_ not in ("7", "30", "all"):
+        raise ValidationError("range must be 7, 30 or all")
+    dates = list(session.scalars(select(Interaction.occurred_at)))
+    if range_ == "all":
+        first = min(dates, default=today).replace(day=1)
+        months, y, m = [], first.year, first.month
+        while (y, m) <= (today.year, today.month):
+            months.append(date(y, m, 1))
+            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+        counts = {d: 0 for d in months}
+        for d in dates:
+            if d <= today:
+                counts[d.replace(day=1)] += 1
+        return {
+            "granularity": "month",
+            "points": [{"date": d, "count": n} for d, n in counts.items()],
+        }
+    n_days = int(range_)
+    days = [today - timedelta(days=i) for i in range(n_days - 1, -1, -1)]
+    counts = {d: 0 for d in days}
+    for d in dates:
+        if d in counts:
+            counts[d] += 1
+    return {"granularity": "day", "points": [{"date": d, "count": n} for d, n in counts.items()]}

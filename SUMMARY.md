@@ -67,7 +67,7 @@ src/practice_relay/        presentation/ (SPA: index.html, js/, styles/)
                       api/ (app factory, routers, schemas, deps)
                       services/ (records, signals, actions, attention, brief, ai/)
                       data/ (models, db, seed)
-tests/                98 tests (unit, HTTP, provider contract, eval regression)
+tests/                99 tests (unit, HTTP, provider contract, eval regression)
 evals/                golden set + runner (`make eval`)
 ```
 

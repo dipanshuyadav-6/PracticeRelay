@@ -68,6 +68,10 @@ export const api = {
     return request('/status');
   },
 
+  async getInteractionTimeline(range = '7') {
+    return request(`/interactions/timeline?range=${range}`);
+  },
+
   // ==================== Follow-ups (open items) ====================
 
   async getFollowups() {

@@ -19,7 +19,7 @@ The SQLite database is created and seeded from `data/` on first start. Optional 
 ANTHROPIC_API_KEY=sk-ant-... uv run practice-relay
 ```
 
-Other commands: `make test` (98 tests), `make lint`, `make eval` (evaluation suite).
+Other commands: `make test` (99 tests), `make lint`, `make eval` (evaluation suite).
 
 Copy `.env.example` to `.env` for local settings. `.env` is git-ignored; never commit a real key. If port 8000 is busy: `uv run uvicorn practice_relay.api.app:app --port 8765` (use the `practice_relay.` module path, not `src.practice_relay.`).
 
@@ -91,7 +91,7 @@ I built it in three increments, each with its own requirements doc and tests: a 
 ## Known gaps
 
 - No screens yet for: Ask, quick-note parse/confirm, accept/reject of proposed signals, On hold / All good lists, and clickable citations. The API supports all of them.
-- The frontend has no automated tests; it was checked by hand in the browser. The API and services are covered by the 98 tests.
+- The frontend has no automated tests; it was checked by hand in the browser. The API and services are covered by the 99 tests.
 
 ## What I'd do next
 

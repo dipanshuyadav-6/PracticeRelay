@@ -111,3 +111,21 @@ def test_followups_are_open_items_and_can_be_completed(client):
     assert done[sid] == "done"
     client.post(f"/api/signals/{sid}/status", params={"status": "rejected"})
     assert sid not in [i["id"] for i in client.get("/api/followups").json()]
+
+
+def test_interaction_timeline_ranges(client):
+    seven = client.get("/api/interactions/timeline", params={"range": "7"}).json()
+    assert seven["granularity"] == "day" and len(seven["points"]) == 7
+    assert seven["points"][-1]["date"] == "2026-09-01"
+    assert sum(p["count"] for p in seven["points"]) == 6  # 26-31 Aug
+
+    thirty = client.get("/api/interactions/timeline", params={"range": "30"}).json()
+    assert len(thirty["points"]) == 30
+    assert sum(p["count"] for p in thirty["points"]) > sum(p["count"] for p in seven["points"])
+
+    every = client.get("/api/interactions/timeline", params={"range": "all"}).json()
+    assert every["granularity"] == "month"
+    assert [p["date"] for p in every["points"]][0] == "2026-03-01"
+    assert sum(p["count"] for p in every["points"]) == 56  # every sample interaction
+
+    assert client.get("/api/interactions/timeline", params={"range": "9"}).status_code == 422

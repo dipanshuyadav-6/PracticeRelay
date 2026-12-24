@@ -318,58 +318,89 @@ function renderRelationshipChart() {
     item.addEventListener('click', () => navigate(item.dataset.nav));
   });
 
-  // Add insight if relevant
-  if (counts.needsAttention > 0) {
-    const insightDiv = document.createElement('div');
-    insightDiv.className = 'relationship-insight';
-    insightDiv.textContent = `${counts.needsAttention} account${counts.needsAttention !== 1 ? 's' : ''} need attention today`;
-    container.appendChild(insightDiv);
+  // Attention callout sits under the chart, full width (not inside the donut/legend row)
+  const panel = container.closest('.relationship-panel');
+  panel?.querySelector('.relationship-insight')?.remove();
+  if (panel && counts.needsAttention > 0) {
+    const insight = document.createElement('a');
+    insight.className = 'relationship-insight';
+    insight.href = '/accounts';
+    insight.innerHTML = `
+      <span class="relationship-insight-dot"></span>
+      <span><strong>${counts.needsAttention} of ${counts.total}</strong> account${counts.total !== 1 ? 's' : ''} need${counts.needsAttention === 1 ? 's' : ''} attention today</span>
+    `;
+    panel.appendChild(insight);
   }
 }
 
 /**
- * Render activity area chart
+ * Render activity area chart: real interaction counts per day (7 / 30 days) or per month (all)
  */
-function renderActivityChart() {
-  const { today } = store.getState();
+let activityRange = '7';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function chartPoint(p, granularity) {
+  const [y, m, d] = p.date.split('-').map(Number);
+  const plural = p.count === 1 ? 'interaction' : 'interactions';
+  if (granularity === 'month') {
+    return { label: MONTHS[m - 1], value: p.count, tooltip: `${MONTHS[m - 1]} ${y}: ${p.count} ${plural}` };
+  }
+  return { label: `${d} ${MONTHS[m - 1]}`, value: p.count, tooltip: `${d} ${MONTHS[m - 1]} ${y}: ${p.count} ${plural}` };
+}
+
+async function renderActivityChart() {
   const container = document.getElementById('activity-chart-container');
   if (!container) return;
 
-  // Collect interactions from accounts
-  const allAccounts = [
-    ...(today?.needs_action || []),
-    ...(today?.on_hold || []),
-    ...(today?.all_good || []),
-    ...(today?.handled || [])
-  ];
-
-  // Group by days ago
-  const dayBuckets = {};
-  for (let i = 0; i < 7; i++) {
-    dayBuckets[i] = 0;
-  }
-
-  for (const account of allAccounts) {
-    if (account.days_since !== null && account.days_since < 7) {
-      dayBuckets[account.days_since]++;
-    }
-  }
-
-  const labels = ['Today', '1d', '2d', '3d', '4d', '5d', '6d'];
-  const data = labels.map((label, i) => ({
-    label,
-    value: dayBuckets[i] || 0
-  }));
-
-  // Render area chart
-  container.innerHTML = renderAreaChart(data);
-
-  // Add filter handlers
   document.querySelectorAll('.chart-range-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      document.querySelectorAll('.chart-range-btn').forEach(b => b.classList.remove('active'));
-      e.currentTarget.classList.add('active');
-    });
+    btn.classList.toggle('active', btn.dataset.range === activityRange);
+    btn.onclick = () => {
+      activityRange = btn.dataset.range;
+      renderActivityChart();
+    };
+  });
+
+  try {
+    const { granularity, points } = await api.getInteractionTimeline(activityRange);
+    // The user may have switched range or page while this was loading
+    if (!document.body.contains(container)) return;
+    container.innerHTML = renderAreaChart(points.map(p => chartPoint(p, granularity)))
+      + '<div class="chart-tooltip" role="status" hidden></div>';
+    setupChartTooltip(container);
+  } catch (err) {
+    container.innerHTML = '<p class="text-muted text-sm">Could not load activity.</p>';
+  }
+}
+
+/**
+ * Show the number for a data point on hover (and keyboard-free touch via tap)
+ */
+function setupChartTooltip(container) {
+  const tip = container.querySelector('.chart-tooltip');
+  const svg = container.querySelector('svg');
+  const show = (hit) => {
+    const box = container.getBoundingClientRect();
+    const r = hit.getBoundingClientRect();
+    tip.textContent = hit.dataset.tip;
+    tip.hidden = false;
+    const x = r.left + r.width / 2 - box.left;
+    tip.style.left = `${Math.min(Math.max(x, 60), box.width - 60)}px`;
+    // Above the point; flip below it when the point is near the top edge
+    const above = r.top - box.top > 40;
+    tip.classList.toggle('below', !above);
+    tip.style.top = above ? `${r.top - box.top - 4}px` : `${r.bottom - box.top + 4}px`;
+    const point = hit.previousElementSibling;
+    point?.classList.add('active');
+  };
+  const hide = () => {
+    tip.hidden = true;
+    svg.querySelectorAll('.chart-point.active').forEach(c => c.classList.remove('active'));
+  };
+  svg.querySelectorAll('.chart-hit').forEach(hit => {
+    hit.addEventListener('mouseenter', () => show(hit));
+    hit.addEventListener('mouseleave', hide);
+    hit.addEventListener('click', () => show(hit));
   });
 }
 

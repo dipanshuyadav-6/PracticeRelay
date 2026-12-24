@@ -127,7 +127,12 @@ export function renderAreaChart(data) {
   const chartWidth = width - padding.left - padding.right;
   const chartHeight = height - padding.top - padding.bottom;
 
-  const maxValue = Math.max(...data.map(d => d.value), 1);
+  const peak = Math.max(...data.map(d => d.value), 1);
+  // Whole-number axis: interaction counts are never fractional
+  const step = Math.max(1, Math.ceil(peak / 4));
+  const maxValue = Math.ceil(peak / step) * step;
+  const ticks = [];
+  for (let v = 0; v <= maxValue; v += step) ticks.push(v);
 
   // Calculate points for line and area
   const points = data.map((d, i) => {
@@ -147,10 +152,9 @@ export function renderAreaChart(data) {
     Z
   `;
 
-  // Create horizontal grid lines
-  const gridLines = [0, 0.25, 0.5, 0.75, 1].map(ratio => {
-    const y = padding.top + chartHeight - ratio * chartHeight;
-    const value = Math.round(ratio * maxValue);
+  // Create horizontal grid lines (whole numbers only)
+  const gridLines = ticks.map(value => {
+    const y = padding.top + chartHeight - (value / maxValue) * chartHeight;
     return `
       <line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}"
             stroke="var(--border-light)" stroke-width="1"/>
@@ -159,18 +163,21 @@ export function renderAreaChart(data) {
     `;
   }).join('');
 
-  // Create x-axis labels
-  const xLabels = points.map(p => `
+  // Create x-axis labels (thinned so long ranges stay readable)
+  const labelEvery = Math.max(1, Math.ceil(data.length / 8));
+  const xLabels = points.map((p, i) => (i % labelEvery === 0) ? `
     <text x="${p.x}" y="${height - 8}" text-anchor="middle" fill="var(--text-muted)" font-size="11">
       ${p.label}
     </text>
-  `).join('');
+  ` : '').join('');
 
-  // Create data points
-  const dataPoints = points.map(p => `
-    <circle cx="${p.x}" cy="${p.y}" r="4" fill="var(--blue-500)" stroke="var(--surface)" stroke-width="2">
-      <title>${p.label}: ${p.value}</title>
-    </circle>
+  // Visible points plus a larger invisible hit target so hover is easy
+  const dataPoints = points.map((p, i) => `
+    <circle class="chart-point" cx="${p.x}" cy="${p.y}" r="4" fill="var(--blue-500)"
+            stroke="var(--surface)" stroke-width="2"/>
+    <circle class="chart-hit" cx="${p.x}" cy="${p.y}" r="14" fill="transparent"
+            data-index="${i}" data-tip="${(data[i].tooltip || `${p.label}: ${p.value}`).replace(/"/g, '&quot;')}"
+            data-value="${p.value}"/>
   `).join('');
 
   return `

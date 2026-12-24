@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 
 from practice_relay.api.deps import SessionDep, SettingsDep, WeightsDep
 from practice_relay.api.schemas import attention_json
+from practice_relay.services import records
 from practice_relay.services.attention import build_today
 
 router = APIRouter(prefix="/api")
@@ -28,3 +29,12 @@ def status(request: Request, settings=SettingsDep):
         "ai_model": settings.ai_model,
         "extraction": request.app.state.extraction,
     }
+
+
+@router.get("/interactions/timeline")
+def interactions_timeline(range: str = "7", session=SessionDep, settings=SettingsDep):
+    """Interaction counts per day (7, 30 days) or per month (all) for the Overview chart."""
+    try:
+        return records.interaction_timeline(session, settings.today, range)
+    except records.ValidationError as e:
+        raise HTTPException(422, str(e)) from None
