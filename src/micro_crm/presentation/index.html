@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Fieldnote CRM - AI-powered relationship management for dental practices">
+  <meta name="theme-color" content="#054070">
+  <title>Fieldnote CRM</title>
+
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='16' fill='%23054070'/><text y='.9em' font-size='70' x='50%' text-anchor='middle' fill='%23D4E7F4' font-family='system-ui'>F</text></svg>">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="/static/styles/tokens.css">
+  <link rel="stylesheet" href="/static/styles/layout.css">
+  <link rel="stylesheet" href="/static/styles/components.css">
+  <link rel="stylesheet" href="/static/styles/dashboard.css">
+  <link rel="stylesheet" href="/static/styles/pages.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar Overlay (Mobile) -->
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <!-- Navy Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <!-- Brand -->
+      <a href="/" class="sidebar-brand">
+        <div class="sidebar-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div class="sidebar-title">
+          <span class="sidebar-title-main">Fieldnote</span>
+          <span class="sidebar-title-sub">CRM</span>
+        </div>
+      </a>
+
+      <!-- Navigation -->
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Menu</div>
+
+        <a href="/" class="nav-link" data-page="overview">
+          <svg class="nav-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          Overview
+        </a>
+
+        <a href="/accounts" class="nav-link" data-page="accounts">
+          <svg class="nav-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          Accounts
+        </a>
+
+        <a href="/followups" class="nav-link" data-page="followups">
+          <svg class="nav-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          Follow-ups
+          <span class="nav-link-badge" id="followup-badge" style="display: none;">0</span>
+        </a>
+
+        <a href="/activity" class="nav-link" data-page="activity">
+          <svg class="nav-link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          Activity
+        </a>
+      </nav>
+
+      <!-- Follow-up Desk Card -->
+      <div class="followup-desk" id="followup-desk">
+        <svg class="followup-desk-icon" viewBox="0 0 64 64" fill="none">
+          <rect x="8" y="12" width="48" height="40" rx="4" fill="#D4E7F4" stroke="#054070" stroke-width="2"/>
+          <rect x="14" y="22" width="20" height="4" rx="2" fill="#054070"/>
+          <rect x="14" y="30" width="28" height="4" rx="2" fill="#8BB7D5"/>
+          <rect x="14" y="38" width="16" height="4" rx="2" fill="#8BB7D5"/>
+          <circle cx="48" cy="44" r="12" fill="#3680AF"/>
+          <path d="M44 44l3 3 6-6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="followup-desk-title">Follow-up Desk</div>
+        <div class="followup-desk-count" id="followup-desk-count">0 tasks pending</div>
+        <a href="/followups" class="followup-desk-btn">View All</a>
+      </div>
+
+      <!-- User Info -->
+      <div class="sidebar-user">
+        <div class="sidebar-avatar">A</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name">Alex</div>
+          <div class="sidebar-user-role">Sales Owner</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <div class="workspace">
+        <!-- Workspace Header -->
+        <header class="workspace-header">
+          <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+
+          <div class="workspace-header-left">
+            <h1 class="workspace-title" id="page-title">Overview</h1>
+            <p class="workspace-subtitle" id="page-subtitle">Your relationship snapshot</p>
+          </div>
+
+          <div class="workspace-header-right">
+            <div class="workspace-search">
+              <svg class="workspace-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input type="search" class="workspace-search-input" placeholder="Search accounts..." id="global-search">
+            </div>
+
+            <button class="btn-primary" id="add-interaction-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              Add Interaction
+            </button>
+          </div>
+        </header>
+
+        <!-- Workspace Content -->
+        <main class="workspace-content" id="main-content">
+          <div class="loading">
+            <div class="spinner"></div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Modal Container -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" id="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title"></h3>
+        <button class="modal-close" id="modal-close" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- JavaScript Modules -->
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

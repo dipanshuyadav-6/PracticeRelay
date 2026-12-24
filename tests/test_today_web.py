@@ -1,23 +1,44 @@
-def test_today_is_home(client):
-    r = client.get("/")
-    assert r.status_code == 200
-    assert "Needs action" in r.text and "Parkview Dental Studio" in r.text
-    assert r.text.index("Parkview Dental Studio") < r.text.index("Lakeside Dental Care")
+import pytest
 
 
-def test_snooze_from_today_page(client):
-    r = client.post(
-        "/accounts/cust_007/actions", data={"action": "snooze", "days": "7"}, follow_redirects=True
-    )
-    assert r.status_code == 200
+@pytest.mark.parametrize(
+    "path", ["/", "/accounts", "/accounts/cust_003", "/followups", "/activity", "/ask"]
+)
+def test_spa_shell_served_on_every_client_route(client, path):
+    r = client.get(path)
+    assert r.status_code == 200 and "text/html" in r.headers["content-type"]
+    assert "/static/js/app.js" in r.text
+
+
+def test_static_assets_served(client):
+    assert client.get("/static/js/app.js").status_code == 200
+    assert client.get("/static/styles/tokens.css").status_code == 200
+
+
+def test_today_ranking(client):
+    ids = [a["id"] for a in client.get("/api/today").json()["needs_action"]]
+    names = {a["id"]: a["name"] for a in client.get("/api/today").json()["needs_action"]}
+    order = [names[i] for i in ids]
+    assert order.index("Parkview Dental Studio") < order.index("Lakeside Dental Care")
+
+
+def test_snooze_from_today(client):
+    r = client.post("/api/accounts/cust_007/actions", json={"action": "snooze", "days": 7})
+    assert r.status_code == 201
     data = client.get("/api/today").json()
     assert "cust_007" not in [a["id"] for a in data["needs_action"]]
     assert "cust_007" in [a["id"] for a in data["handled"]]
 
 
-def test_account_page_shows_brief(client):
-    r = client.get("/accounts/cust_003")
-    assert "Next action" in r.text and "Engaged" in r.text
+def test_snooze_undo(client):
+    client.post("/api/accounts/cust_007/actions", json={"action": "snooze", "days": 7})
+    assert client.post("/api/accounts/cust_007/actions", json={"action": "undo"}).status_code == 201
+    data = client.get("/api/today").json()
+    assert "cust_007" not in [a["id"] for a in data["handled"]]
+
+
+def test_unknown_account_404(client):
+    assert client.get("/api/accounts/nope").status_code == 404
 
 
 def test_api_brief(client):
@@ -27,32 +48,66 @@ def test_api_brief(client):
 
 def test_add_and_reject_signal(client):
     r = client.post(
-        "/accounts/cust_008/signals",
-        data={
+        "/api/accounts/cust_008/signals",
+        json={
             "kind": "open_item",
             "side": "us",
             "description": "Send Spanish FAQ",
             "due_date": "2026-09-02",
-            "source_ids": "int_035",
+            "source_ids": ["int_035"],
         },
-        follow_redirects=True,
     )
-    assert "Send Spanish FAQ" in r.text
+    assert r.status_code == 201
+    sid = r.json()["id"]
     assert client.get("/api/accounts/cust_008/brief").json()["urgency"] == "soon"
+    r = client.post(f"/api/signals/{sid}/status", params={"status": "rejected"})
+    assert r.json()["status"] == "rejected"
+    assert client.get("/api/accounts/cust_008/brief").json()["urgency"] == "good"
 
 
-def test_log_interaction_with_open_item(client):
-    client.post(
-        "/accounts/cust_008/interactions",
-        data={
+def test_log_interaction_then_open_item(client):
+    r = client.post(
+        "/api/accounts/cust_008/interactions",
+        json={
             "contact_id": "contact_009",
             "type": "call",
             "occurred_at": "2026-09-01",
             "notes": "Natalie wants a Spanish voicemail script.",
-            "open_item": "Send Spanish voicemail script",
-            "open_item_due": "2026-09-01",
+        },
+    )
+    assert r.status_code == 201
+    client.post(
+        "/api/accounts/cust_008/signals",
+        json={
+            "kind": "open_item",
+            "side": "us",
+            "description": "Send Spanish voicemail script",
+            "due_date": "2026-09-01",
+            "source_ids": [r.json()["id"]],
         },
     )
     b = client.get("/api/accounts/cust_008/brief").json()
     assert b["urgency"] == "soon"
-    assert any("voicemail" in r["text"] for r in b["reasons"])
+    assert any("voicemail" in x["text"] for x in b["reasons"])
+
+
+def test_followups_are_open_items_and_can_be_completed(client):
+    items = client.get("/api/followups").json()
+    assert items and all(i["account_name"] for i in items)
+    r = client.post(
+        "/api/accounts/cust_008/signals",
+        json={
+            "kind": "open_item",
+            "side": "us",
+            "description": "Call back",
+            "due_date": "2026-09-05",
+        },
+    )  # no source_ids: defaults to the latest interaction
+    assert r.status_code == 201
+    sid = r.json()["id"]
+    assert sid in [i["id"] for i in client.get("/api/followups").json()]
+    client.post(f"/api/signals/{sid}/status", params={"status": "done"})
+    done = {i["id"]: i["status"] for i in client.get("/api/followups").json()}
+    assert done[sid] == "done"
+    client.post(f"/api/signals/{sid}/status", params={"status": "rejected"})
+    assert sid not in [i["id"] for i in client.get("/api/followups").json()]

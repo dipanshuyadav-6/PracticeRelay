@@ -3,10 +3,10 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
+from micro_crm.api.app import create_app
 from micro_crm.config import Settings
-from micro_crm.db import make_engine, make_session_factory
-from micro_crm.seed import seed_all
-from micro_crm.web import create_app
+from micro_crm.data.db import make_engine, make_session_factory
+from micro_crm.data.seed import seed_all
 
 TODAY = date(2026, 9, 1)
 

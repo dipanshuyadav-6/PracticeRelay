@@ -4,9 +4,9 @@ from datetime import date
 
 import pytest
 
-from micro_crm import records
-from micro_crm.models import Account, Contact, Interaction
-from micro_crm.seed import seed_all
+from micro_crm.data.models import Account, Contact, Interaction
+from micro_crm.data.seed import seed_all
+from micro_crm.services import records
 from tests.conftest import TODAY
 
 
@@ -118,25 +118,33 @@ def test_log_interaction_validation(session, kwargs, msg):
         records.log_interaction(session, "cust_009", today=TODAY, **args)
 
 
-def test_accounts_page(client):
-    r = client.get("/accounts")
-    assert r.status_code == 200
-    assert "Willow Creek Dental" in r.text
-
-
-def test_account_page_and_log_form(client):
+def test_log_interaction_via_api(client):
     r = client.post(
-        "/accounts/cust_009/interactions",
-        data={
+        "/api/accounts/cust_009/interactions",
+        json={
             "contact_id": "contact_010",
             "type": "call",
             "occurred_at": "2026-09-01",
-            "notes": "Logged from the form",
+            "notes": "Logged from the API",
         },
-        follow_redirects=True,
     )
-    assert r.status_code == 200
-    assert "Logged from the form" in r.text
+    assert r.status_code == 201
+    detail = client.get("/api/accounts/cust_009").json()
+    assert detail["interactions"][0]["notes"] == "Logged from the API"
+    assert detail["days_since"] == 0
+
+
+def test_log_interaction_rejects_future_date(client):
+    r = client.post(
+        "/api/accounts/cust_009/interactions",
+        json={
+            "contact_id": "contact_010",
+            "type": "call",
+            "occurred_at": "2026-09-02",
+            "notes": "x",
+        },
+    )
+    assert r.status_code == 422
 
 
 def test_api_accounts(client):

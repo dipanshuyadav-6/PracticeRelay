@@ -10,12 +10,12 @@ import sys
 from dataclasses import dataclass
 
 from evals.golden import GOLDEN, Ctx
-from micro_crm.ai import service
-from micro_crm.ai.provider import LLMProvider, get_provider
-from micro_crm.attention import build_today
 from micro_crm.config import AttentionWeights, Settings
-from micro_crm.db import make_engine, make_session_factory
-from micro_crm.seed import seed_all
+from micro_crm.data.db import make_engine, make_session_factory
+from micro_crm.data.seed import seed_all
+from micro_crm.services.ai import service
+from micro_crm.services.ai.provider import LLMProvider, get_provider
+from micro_crm.services.attention import build_today
 
 
 @dataclass

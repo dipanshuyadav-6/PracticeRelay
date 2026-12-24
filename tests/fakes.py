@@ -1,4 +1,4 @@
-from micro_crm.ai.provider import LLMError, LLMResult
+from micro_crm.services.ai.provider import LLMError, LLMResult
 
 
 class FakeProvider:

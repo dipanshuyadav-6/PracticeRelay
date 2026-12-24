@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
-from micro_crm.ai.guardrails import CAPABILITY, MONEY, PROMISE
+from micro_crm.services.ai.guardrails import CAPABILITY, MONEY, PROMISE
 
 
 @dataclass
